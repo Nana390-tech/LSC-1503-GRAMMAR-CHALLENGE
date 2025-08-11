@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LSC 1503 - Grammar Challenge</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #fff8e1; /* soft cream backdrop */
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+  h1 {
+    text-align: center;
+    color: #37474f; /* dark slate for contrast */
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  #scoreboard {
+    margin-bottom: 20px;
+  }
+  #scoreboard table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #scoreboard th,
+  #scoreboard td {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    text-align: left;
+  }
+  #scoreboard th {
+    background-color: #ffd180; /* peach header */
+  }
+  #scoreboard td {
+    background-color: #fff3e0; /* light peach rows */
+  }
+  #game {
+    display: none;
+  }
+  #question {
+    font-size: 1.2em;
+    margin-bottom: 10px;
+  }
+  #answers {
+    margin-bottom: 10px;
+  }
+  #progress {
+    height: 20px;
+    background-color: #ddd;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  #progressbar {
+    height: 100%;
+    width: 0;
+    background-color: #f06292; /* pink progress bar */
+    transition: width 0.3s;
+  }
+  #message {
+    font-size: 1.1em;
+    margin: 10px 0;
+  }
+  button {
+    padding: 8px 16px;
+    margin: 5px;
+    border: none;
+    border-radius: 4px;
+    background-color: #ff7043; /* orange buttons */
+    color: white;
+    cursor: pointer;
+    font-size: 1em;
+  }
+  button:hover {
+    background-color: #f4511e;
+  }
+  #start-section {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  input[type="text"] {
+    padding: 6px;
+    font-size: 1em;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: #2196f3;
+  }
+  #headerImage img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto 20px auto;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>LSC 1503 - Grammar Challenge</h1>
+  <div id="headerImage">
+    <!-- Inlined header image as base64 to ensure it's visible when hosted online -->
+    <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzQ4P
+... truncated ...
+  </div>
+  <div id="start-section">
+    <label for="playerName">Enter your name: </label>
+    <input type="text" id="playerName" placeholder="Your name" />
+    <button id="startButton">Start Game</button>
+  </div>
+  <div id="scoreboard">
+    <h2>Leaderboard</h2>
+    <table>
+      <thead>
+        <tr><th>Player</th><th>Level</th><th>Total Score</th></tr>
+      </thead>
+      <tbody id="scoreBody">
+      </tbody>
+    </table>
+  </div>
+  <div id="game">
+    <h2 id="levelTitle"></h2>
+    <div id="progress"><div id="progressbar"></div></div>
+    <div id="question"></div>
+    <div id="answers"></div>
+    <button id="submitAnswer" style="display:none;">Submit</button>
+    <div id="message"></div>
+  </div>
+</div>
+<script>
+// Leaderboard array to keep track of players' progress
+const scoreboard = [];
+
+// Expanded question pool per level with difficulties (0: easy, 1: medium, 2: hard)
+const questionPool = {
+  1: [
+    // Easy
+    { type: 'mc', question: 'He __ to school every day.', options: ['go', 'goes', 'went', 'going'], answer: 'goes', difficulty: 0 },
+    { type: 'gap', question: 'I ___ my homework last night.', answer: 'did', difficulty: 0 },
+    { type: 'jumble', question: 'the / read / book / I / yesterday', answer: 'I read the book yesterday', difficulty: 0 },
+    // Medium
+    { type: 'mc', question: 'They ___ in London last year.', options: ['live', 'lived', 'lives', 'living'], answer: 'lived', difficulty: 1 },
+    { type: 'gap', question: 'She ___ to music every morning.', answer: 'listens', difficulty: 1 },
+    { type: 'jumble', question: 'we / were / at / home / last / night', answer: 'we were at home last night', difficulty: 1 },
+    // Hard
+    { type: 'mc', question: 'Does he ___ coffee?', options: ['drink', 'drank', 'drinks', 'drunk'], answer: 'drink', difficulty: 2 },
+    { type: 'gap', question: 'They ___ not play football yesterday.', answer: 'did', difficulty: 2 },
+    { type: 'jumble', question: 'we / go / to / school / did / not / yesterday', answer: 'We did not go to school yesterday', difficulty: 2 },
+    // Additional varied questions for Level 1
+    { type: 'mc', question: 'I ___ breakfast every morning.', options: ['eat', 'eats', 'ate', 'eating'], answer: 'eat', difficulty: 0 },
+    { type: 'gap', question: 'She ___ tennis on Sundays.', answer: 'plays', difficulty: 0 },
+    { type: 'jumble', question: 'did / they / arrive / late', answer: 'Did they arrive late', difficulty: 0 },
+    { type: 'mc', question: 'We ___ a car yesterday.', options: ['buy', 'buys', 'bought', 'buying'], answer: 'bought', difficulty: 1 },
+    { type: 'gap', question: 'He ___ his keys every day.', answer: 'loses', difficulty: 1 },
+    { type: 'jumble', question: 'was / she / at / the / party', answer: 'She was at the party', difficulty: 1 },
+    { type: 'mc', question: 'Do you ___ music?', options: ['like', 'liked', 'likes', 'liking'], answer: 'like', difficulty: 2 },
+    { type: 'gap', question: 'They ___ breakfast at 7 am every day.', answer: 'have', difficulty: 2 },
+    { type: 'jumble', question: 'not / I / did / know / the / answer', answer: 'I did not know the answer', difficulty: 2 }
+  ],
+  2: [
+    // Easy
+    { type: 'mc', question: 'She __ reading a book now.', options: ['is', 'was', 'are', 'were'], answer: 'is', difficulty: 0 },
+    { type: 'gap', question: 'They ___ playing football at 5 pm yesterday.', answer: 'were', difficulty: 0 },
+    { type: 'jumble', question: 'is / raining / it / now', answer: 'It is raining now', difficulty: 0 },
+    // Medium
+    { type: 'mc', question: 'We ___ dinner when the phone rang.', options: ['are having', 'were having', 'was having', 'have'], answer: 'were having', difficulty: 1 },
+    { type: 'gap', question: 'He ___ not watching TV at this moment.', answer: 'is', difficulty: 1 },
+    { type: 'jumble', question: 'were / you / doing / what / at / 8 pm', answer: 'What were you doing at 8 pm', difficulty: 1 },
+    // Hard
+    { type: 'mc', question: 'I ___ to sleep; please be quiet.', options: ['am trying', 'was trying', 'try', 'trying'], answer: 'am trying', difficulty: 2 },
+    { type: 'gap', question: 'She ___ studying when I arrived.', answer: 'was', difficulty: 2 },
+    { type: 'jumble', question: 'playing / they / were / soccer / yesterday / afternoon', answer: 'They were playing soccer yesterday afternoon', difficulty: 2 },
+    // Additional varied questions for Level 2
+    { type: 'mc', question: 'We __ watching TV right now.', options: ['are', 'were', 'is', 'was'], answer: 'are', difficulty: 0 },
+    { type: 'gap', question: 'She ___ eating when I called.', answer: 'was', difficulty: 0 },
+    { type: 'jumble', question: 'playing / he / is / guitar / the', answer: 'He is playing the guitar', difficulty: 0 },
+    { type: 'mc', question: 'They ___ to music when I entered.', options: ['are listening', 'were listening', 'listened', 'listens'], answer: 'were listening', difficulty: 1 },
+    { type: 'gap', question: 'I ___ not sleeping at 6 a.m.', answer: 'was', difficulty: 1 },
+    { type: 'jumble', question: 'you / are / reading / what', answer: 'What are you reading', difficulty: 1 },
+    { type: 'mc', question: 'Are they ___ for the bus?', options: ['waiting', 'wait', 'waited', 'were waiting'], answer: 'waiting', difficulty: 2 },
+    { type: 'gap', question: 'We ___ driving home when it started to rain.', answer: 'were', difficulty: 2 },
+    { type: 'jumble', question: 'cleaning / they / were / the / house / all / day', answer: 'They were cleaning the house all day', difficulty: 2 }
+  ],
+  3: [
+    // Easy
+    { type: 'mc', question: 'I ___ visit my grandparents this weekend.', options: ['will', 'went', 'am', 'was'], answer: 'will', difficulty: 0 },
+    { type: 'gap', question: 'They are ___ to have a party tomorrow.', answer: 'going', difficulty: 0 },
+    { type: 'jumble', question: 'are / meeting / we / at / six / o\'clock', answer: 'We are meeting at six o\'clock', difficulty: 0 },
+    // Medium
+    { type: 'mc', question: 'She ___ going to study abroad next year.', options: ['is', 'are', 'will', 'was'], answer: 'is', difficulty: 1 },
+    { type: 'gap', question: 'I will ___ you later.', answer: 'call', difficulty: 1 },
+    { type: 'jumble', question: 'going / are / they / to / travel / by / train', answer: 'They are going to travel by train', difficulty: 1 },
+    // Hard
+    { type: 'mc', question: 'Are you ___ take the exam next week?', options: ['going to', 'go to', 'going', 'will'], answer: 'going to', difficulty: 2 },
+    { type: 'gap', question: 'We ___ having a meeting next Monday.', answer: 'are', difficulty: 2 },
+    { type: 'jumble', question: 'will / it / rain / tomorrow', answer: 'It will rain tomorrow', difficulty: 2 },
+    // Additional varied questions for Level 3
+    { type: 'mc', question: 'She ___ buy a new dress tomorrow.', options: ['will', 'is', 'was', 'am'], answer: 'will', difficulty: 0 },
+    { type: 'gap', question: 'We are ___ to move next year.', answer: 'going', difficulty: 0 },
+    { type: 'jumble', question: 'will / I / call / you / later', answer: 'I will call you later', difficulty: 0 },
+    { type: 'mc', question: 'They ___ going to visit Rome next summer.', options: ['are', 'is', 'will', 'was'], answer: 'are', difficulty: 1 },
+    { type: 'gap', question: 'She is ___ at six tomorrow.', answer: 'leaving', difficulty: 1 },
+    { type: 'jumble', question: 'going / he / is / to / start / a / new / job', answer: 'He is going to start a new job', difficulty: 1 },
+    { type: 'mc', question: 'Will you ___ at the party?', options: ['be', 'is', 'are', 'was'], answer: 'be', difficulty: 2 },
+    { type: 'gap', question: 'I am ___ to meet him tonight.', answer: 'going', difficulty: 2 },
+    { type: 'jumble', question: 'are / they / coming / to / the / meeting', answer: 'Are they coming to the meeting', difficulty: 2 }
+  ],
+  4: [
+    // Easy
+    { type: 'mc', question: 'You ___ finish your homework before playing.', options: ['should', 'can', 'may', 'might'], answer: 'should', difficulty: 0 },
+    { type: 'gap', question: 'I ___ speak French fluently.', answer: 'can', difficulty: 0 },
+    { type: 'jumble', question: 'you / must / wear / a / seatbelt', answer: 'You must wear a seatbelt', difficulty: 0 },
+    // Medium
+    { type: 'mc', question: '___ you help me with this problem?', options: ['Could', 'May', 'Must', 'Should'], answer: 'Could', difficulty: 1 },
+    { type: 'gap', question: 'We ___ go now, it\'s getting late.', answer: 'should', difficulty: 1 },
+    { type: 'jumble', question: 'he / might / be / at / home', answer: 'He might be at home', difficulty: 1 },
+    // Hard
+    { type: 'mc', question: 'She ___ finish the report by tomorrow.', options: ['must', 'might', 'may', 'could'], answer: 'must', difficulty: 2 },
+    { type: 'gap', question: 'You ___ not park here.', answer: 'must', difficulty: 2 },
+    { type: 'jumble', question: 'could / you / possibly / lend / me / some / money', answer: 'Could you possibly lend me some money', difficulty: 2 },
+    // Additional varied questions for Level 4
+    { type: 'mc', question: 'You ___ not smoke here.', options: ['must', 'may', 'can', 'could'], answer: 'must', difficulty: 0 },
+    { type: 'gap', question: '___ I use your phone?', answer: 'May', difficulty: 0 },
+    { type: 'jumble', question: 'can / he / speak / three / languages', answer: 'He can speak three languages', difficulty: 0 },
+    { type: 'mc', question: 'You ___ see a doctor; you look sick.', options: ['should', 'may', 'can', 'could'], answer: 'should', difficulty: 1 },
+    { type: 'gap', question: 'He ___ not finish the project on time.', answer: 'might', difficulty: 1 },
+    { type: 'jumble', question: 'should / we / leave / now', answer: 'We should leave now', difficulty: 1 },
+    { type: 'mc', question: 'They ___ have left already.', options: ['might', 'must', 'should', 'could'], answer: 'might', difficulty: 2 },
+    { type: 'gap', question: 'You ___ not speak to your boss like that.', answer: 'should', difficulty: 2 },
+    { type: 'jumble', question: 'may / I / ask / you / a / question', answer: 'May I ask you a question', difficulty: 2 }
+  ],
+  5: [
+    // Easy
+    { type: 'mc', question: 'The letter ___ by John.', options: ['is written', 'writes', 'written', 'is writing'], answer: 'is written', difficulty: 0 },
+    { type: 'gap', question: 'The dishes ___ washed by Sarah.', answer: 'are', difficulty: 0 },
+    { type: 'jumble', question: 'built / was / the / house / in / 1990', answer: 'The house was built in 1990', difficulty: 0 },
+    // Medium
+    { type: 'mc', question: 'The car ___ repaired yesterday.', options: ['is', 'was', 'were', 'are'], answer: 'was', difficulty: 1 },
+    { type: 'gap', question: 'English ___ spoken in many countries.', answer: 'is', difficulty: 1 },
+    { type: 'jumble', question: 'the / cake / eaten / was / quickly', answer: 'The cake was eaten quickly', difficulty: 1 },
+    // Hard
+    { type: 'mc', question: 'The songs ___ sung beautifully by the choir.', options: ['are', 'is', 'were', 'was'], answer: 'are', difficulty: 2 },
+    { type: 'gap', question: 'The book ___ not written by him.', answer: 'was', difficulty: 2 },
+    { type: 'jumble', question: 'broken / was / window / the / by / the / ball', answer: 'The window was broken by the ball', difficulty: 2 },
+    // Additional varied questions for Level 5
+    { type: 'mc', question: 'The book ___ read by many people.', options: ['is', 'are', 'was', 'were'], answer: 'is', difficulty: 0 },
+    { type: 'gap', question: 'The car ___ cleaned every week.', answer: 'is', difficulty: 0 },
+    { type: 'jumble', question: 'was / the / movie / directed / by / her', answer: 'The movie was directed by her', difficulty: 0 },
+    { type: 'mc', question: 'The flowers ___ watered yesterday.', options: ['are', 'is', 'was', 'were'], answer: 'were', difficulty: 1 },
+    { type: 'gap', question: 'Our house ___ built in 2005.', answer: 'was', difficulty: 1 },
+    { type: 'jumble', question: 'made / is / cheese / from / milk', answer: 'Cheese is made from milk', difficulty: 1 },
+    { type: 'mc', question: 'The emails ___ sent last night.', options: ['were', 'was', 'are', 'is'], answer: 'were', difficulty: 2 },
+    { type: 'gap', question: 'The song ___ written by that band.', answer: 'was', difficulty: 2 },
+    { type: 'jumble', question: 'by / the / story / was / him / written', answer: 'The story was written by him', difficulty: 2 }
+  ]
+};
+
+let currentPlayer = null;
+let currentLevel = 1;
+let currentQuestions = [];
+let answeredCount = 0;
+let correctCount = 0;
+let difficulty = 0;
+let startTime = 0;
+let totalScore = 0;
+
+// Helper to shuffle an array (Fisher-Yates)
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+// Render scoreboard table
+function renderScoreboard() {
+  const tbody = document.getElementById('scoreBody');
+  tbody.innerHTML = '';
+  // Sort players by level desc, then score desc
+  const sorted = scoreboard.slice().sort((a, b) => {
+    if (b.level !== a.level) return b.level - a.level;
+    return b.score - a.score;
+  });
+  for (const player of sorted) {
+    const row = document.createElement('tr');
+    const nameCell = document.createElement('td');
+    nameCell.textContent = player.name;
+    const levelCell = document.createElement('td');
+    levelCell.textContent = player.level;
+    const scoreCell = document.createElement('td');
+    scoreCell.textContent = player.score;
+    row.appendChild(nameCell);
+    row.appendChild(levelCell);
+    row.appendChild(scoreCell);
+    tbody.appendChild(row);
+  }
+}
+
+// Start game for a player
+document.getElementById('startButton').addEventListener('click', () => {
+  const name = document.getElementById('playerName').value.trim();
+  if (!name) {
+    alert('Please enter your name.');
+    return;
+  }
+  // Initialize player data if not existing
+  let existing = scoreboard.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (!existing) {
+    existing = { name: name, level: 1, score: 0 };
+    scoreboard.push(existing);
+  }
+  currentPlayer = existing;
+  currentLevel = existing.level;
+  totalScore = existing.score;
+  document.getElementById('start-section').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  renderScoreboard();
+  startLevel();
+});
+
+// Start a level
+function startLevel() {
+  answeredCount = 0;
+  correctCount = 0;
+  difficulty = 0;
+  currentQuestions = [];
+  // Duplicate questions to avoid modifying original pool
+  const pool = questionPool[currentLevel].map(q => Object.assign({}, q));
+  // Separate questions by difficulty
+  const easy = pool.filter(q => q.difficulty === 0);
+  const medium = pool.filter(q => q.difficulty === 1);
+  const hard = pool.filter(q => q.difficulty === 2);
+  currentQuestions = { 0: easy, 1: medium, 2: hard };
+  document.getElementById('levelTitle').textContent = 'Level ' + currentLevel;
+  document.getElementById('message').textContent = '';
+  document.getElementById('submitAnswer').style.display = 'none';
+  nextQuestion();
+}
+
+// Get next question based on current difficulty
+function nextQuestion() {
+  updateProgress();
+  // Determine available questions at this difficulty
+  let available = currentQuestions[difficulty];
+  // If none left, adjust difficulty to find available
+  if (!available || available.length === 0) {
+    for (let d = 0; d <= 2; d++) {
+      if (currentQuestions[d].length > 0) {
+        difficulty = d;
+        available = currentQuestions[d];
+        break;
+      }
+    }
+    if (!available || available.length === 0) {
+      finishLevel();
+      return;
+    }
+  }
+  const idx = Math.floor(Math.random() * available.length);
+  const q = available.splice(idx, 1)[0];
+  displayQuestion(q);
+}
+
+// Display a question and set up answer input
+function displayQuestion(q) {
+  const questionEl = document.getElementById('question');
+  const answersEl = document.getElementById('answers');
+  const submitBtn = document.getElementById('submitAnswer');
+  questionEl.textContent = q.question;
+  answersEl.innerHTML = '';
+  submitBtn.style.display = 'none';
+  let inputEl;
+  if (q.type === 'mc') {
+    const options = q.options.slice();
+    shuffle(options);
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        handleAnswer(q, opt);
+      });
+      answersEl.appendChild(btn);
+    });
+  } else if (q.type === 'gap' || q.type === 'jumble') {
+    if (q.type === 'jumble') {
+      const p = document.createElement('div');
+      p.style.marginBottom = '8px';
+      p.style.fontStyle = 'italic';
+      p.textContent = 'Arrange: ' + q.question;
+      answersEl.appendChild(p);
+    }
+    inputEl = document.createElement('input');
+    inputEl.type = 'text';
+    inputEl.style.width = '100%';
+    inputEl.placeholder = q.type === 'gap' ? 'Enter the missing word' : 'Type the correct sentence';
+    answersEl.appendChild(inputEl);
+    submitBtn.style.display = 'inline-block';
+    submitBtn.textContent = 'Submit';
+    submitBtn.onclick = () => {
+      const userAnswer = inputEl.value.trim();
+      handleAnswer(q, userAnswer);
+    };
+  }
+  startTime = Date.now();
+}
+
+// Handle an answer submission
+function handleAnswer(question, userAnswer) {
+  const timeTaken = (Date.now() - startTime) / 1000;
+  let correct = false;
+  if (question.type === 'mc') {
+    correct = (userAnswer === question.answer);
+  } else if (question.type === 'gap') {
+    correct = (userAnswer.toLowerCase() === question.answer.toLowerCase());
+  } else if (question.type === 'jumble') {
+    const normalize = str => str.replace(/\s+/g, ' ').trim().toLowerCase();
+    correct = (normalize(userAnswer) === normalize(question.answer));
+  }
+  answeredCount++;
+  if (correct) {
+    correctCount++;
+    if (difficulty < 2) difficulty++;
+    const base = 10;
+    const timeBonus = Math.max(0, 15 - timeTaken);
+    const points = base + Math.round(timeBonus);
+    totalScore += points;
+    document.getElementById('message').textContent = 'Correct! +' + points + ' points.';
+  } else {
+    if (difficulty > 0) difficulty--;
+    document.getElementById('message').textContent = 'Incorrect. The correct answer was: ' + question.answer + '.';
+  }
+  updateProgress();
+  setTimeout(() => {
+    document.getElementById('message').textContent = '';
+    nextQuestion();
+  }, 1000);
+}
+
+// Update progress bar
+function updateProgress() {
+  const totalQuestions = questionPool[currentLevel].length;
+  const percent = answeredCount / totalQuestions * 100;
+  document.getElementById('progressbar').style.width = percent + '%';
+}
+
+// Finish level and evaluate
+function finishLevel() {
+  const percentCorrect = (correctCount / answeredCount) * 100;
+  const messageEl = document.getElementById('message');
+  const submitBtn = document.getElementById('submitAnswer');
+  submitBtn.style.display = 'none';
+  document.getElementById('question').textContent = '';
+  document.getElementById('answers').innerHTML = '';
+  if (percentCorrect >= 85) {
+    messageEl.textContent = 'Level complete! You scored ' + percentCorrect.toFixed(0) + '%. You may proceed to the next level.';
+    currentPlayer.level = Math.max(currentPlayer.level, currentLevel + 1);
+    currentPlayer.score = totalScore;
+    renderScoreboard();
+    if (currentLevel < 5) {
+      const nextBtn = document.createElement('button');
+      nextBtn.textContent = 'Go to Level ' + (currentLevel + 1);
+      nextBtn.onclick = () => {
+        currentLevel++;
+        startLevel();
+        nextBtn.remove();
+      };
+      document.getElementById('answers').appendChild(nextBtn);
+    } else {
+      const finishMsg = document.createElement('div');
+      finishMsg.textContent = 'Congratulations! You have completed all levels.';
+      document.getElementById('answers').appendChild(finishMsg);
+    }
+  } else {
+    messageEl.textContent = 'You scored ' + percentCorrect.toFixed(0) + '%. You need at least 85% to proceed. Try again.';
+    const retryBtn = document.createElement('button');
+    retryBtn.textContent = 'Retry Level';
+    retryBtn.onclick = () => {
+      totalScore = currentPlayer.score;
+      startLevel();
+      retryBtn.remove();
+    };
+    document.getElementById('answers').appendChild(retryBtn);
+  }
+}
+</script>
+</body>
+</html>
